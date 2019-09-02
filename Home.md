@@ -138,9 +138,9 @@ self.addTask("easy_task1", test_job+" hello meetbill")
 self.addTask("easy_task2", test_job)
 
 # 状态图
-      / easy_task1 --\
-begin                  ---end
-      \ easy_task2 --/
+      /--> easy_task1 --\
+begin                    --->end
+      \--> easy_task2 --/
 ```
 
 通过 dependencies 设置依赖
