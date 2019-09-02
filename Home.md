@@ -3,15 +3,18 @@
 
 <!-- vim-markdown-toc GFM -->
 
-* [整体流程](#整体流程)
-    * [执行 Workflow](#执行-workflow)
-        * [`self._initMessage()`](#self_initmessage)
-    * [生成 dot 相关文件和脚本](#生成-dot-相关文件和脚本)
-* [日志](#日志)
+* [1 整体流程](#1-整体流程)
+    * [1.1 执行 Workflow](#11-执行-workflow)
+        * [1.1.1 初始化信息 `self._initMessage()`](#111-初始化信息-self_initmessage)
+        * [1.1.2 添加任务](#112-添加任务)
+            * [执行任务](#执行任务)
+            * [DAG](#dag)
+    * [1.2 生成 dot 相关文件和脚本](#12-生成-dot-相关文件和脚本)
+* [2 日志](#2-日志)
 
 <!-- vim-markdown-toc -->
 
-## 整体流程
+# 1 整体流程
 ```python
 wflow.run()
 --->pyflow.py::WorkflowRunner::run()
@@ -20,7 +23,7 @@ wflow.run()
 
 `pyflow.py::WorkflowRunner::_runWorkflow()`
 
-### 执行 Workflow
+## 1.1 执行 Workflow
 ```python
 def _runWorkflow(self, param) :
         #
@@ -73,7 +76,7 @@ def _runWorkflow(self, param) :
         return self._evalWorkflow(runStatus)
 ```
 
-#### `self._initMessage()`
+### 1.1.1 初始化信息 `self._initMessage()`
 
 ```
 [2019-09-01T06:31:32.084488] [B000000119924S] [24428_1] [WorkflowRunner] Initiating pyFlow run
@@ -91,7 +94,66 @@ def _runWorkflow(self, param) :
 [2019-09-01T06:31:32.087935] [B000000119924S] [24428_1] [WorkflowRunner] [RunParameters] isForceContinue: False
 [2019-09-01T06:31:32.088223] [B000000119924S] [24428_1] [WorkflowRunner] [RunParameters] mailTo: ''
 ```
-### 生成 dot 相关文件和脚本
+### 1.1.2 添加任务
+
+如下例子
+```
+import os.path
+import sys
+
+scriptDir=os.path.abspath(os.path.dirname(__file__))
+
+from pyflow import pyflow
+JobDir=os.path.join(scriptDir,"tasks")
+test_job = os.path.join(JobDir,"run.py")
+
+class HelloWorkflow(pyflow.WorkflowRunner) :
+
+    # a workflow is defined by overloading the WorkflowRunner.workflow() method:
+    #
+    def workflow(self) :
+
+        #
+        # The output for this task will be written to the file helloWorld.out.txt
+        #
+        self.addTask("easy_task1", test_job+" hello meetbill")
+        # 下面的这个是个失败任务 
+        self.addTask("easy_task2", test_job,dependencies="easy_task1")
+
+wflow = HelloWorkflow()
+
+retval = wflow.run()
+
+sys.exit(retval)
+```
+
+#### 执行任务
+self.addTask() 的第一个参数为 task 名，第二个参数为执行的命令(可以是 shell 脚本，python 脚本)，需要有可执行权限
+
+#### DAG
+默认为并行的任务,即
+```
+self.addTask("easy_task1", test_job+" hello meetbill")
+# 下面的这个是个失败任务 
+self.addTask("easy_task2", test_job)
+
+# 状态图
+      / easy_task1 --\
+begin                  ---end
+      \ easy_task2 --/
+```
+
+通过 dependencies 设置依赖
+
+```
+self.addTask("easy_task1", test_job+" hello meetbill")
+# 下面的这个是个失败任务 
+self.addTask("easy_task2", test_job,dependencies="easy_task1")
+
+# 状态图
+begin ---> easy_task1 ---> easy_task2 ---> end
+```
+## 1.2 生成 dot 相关文件和脚本
 ```
 pyflow.py::writeDotScript()
 
@@ -101,11 +163,11 @@ taskInfoFileName: DAG 相关信息
 taskStateFileName: DAG 状态信息
 workflowClassName: DAG 标题
 ```
-## 日志
-
+# 2 日志
 ```
 self._cdata().flowLog(msg, linePrefix=linePrefixOut, logState=logState)
 > msg: 日志内容
 > lineprefix: 日志前缀, 如 linePrefixOut = "[%s]" % (self._cdata().param.workflowClassName) 拿到 workflow ClassName
 > logState: 日志等级，LogState.INFO
 ```
+
