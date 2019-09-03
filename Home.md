@@ -15,10 +15,37 @@
 <!-- vim-markdown-toc -->
 
 # 1 整体流程
-```python
+```bash
 wflow.run()
 --->pyflow.py::WorkflowRunner::run()
---->pyflow.py::WorkflowRunner::run() 执行 retval = self._runWorkflow(param)
+------>retval = self._runWorkflow(param) (此处会打印 pyflow 版本，目录等信息)
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] Initiating pyFlow run
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] pyFlowClientWorkflowClass: HelloWorkflow
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] pyFlowVersion: v1.1.18-3-gaac143d
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] pythonVersion: 2.7.14.final.0
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] WorkingDir: '/Users/meetbill/test/pyflow/pyflow/demo/helloWorld'
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] ProcessCmdLine: 'helloWorld.py'
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] mode: local
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] nCores: 1
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] memMb: 2048
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] dataDir: /Users/meetbill/test/pyflow/pyflow/demo/helloWorld/pyflow.data
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] isDryRun: False
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] isContinue: False
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] isForceContinue: False
+[2019-09-03 09:25:23] [B000000119924S] [5650_1] [WorkflowRunner] [RunParameters] mailTo: ''
+--------->trun = WorkflowTaskRunner(runStatus, "masterWorkflow", self, self._cdata().flowLog, None);trun.start();启动一个线程执行
+备注：以下日志因为是在线程中执行，所以可能和 TaskManager 等乱序
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [TaskRunner:masterWorkflow] Starting task specification for master workflow
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [WorkflowRunner] Adding command task 'easy_task1' to master workflow
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [TaskRunner:masterWorkflow] Finished task specification for master workflow
+------------>self.workflow.workflow() 用户重写的方法
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [TaskManager] Launching command task: 'easy_task1' from master workflow
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [TaskRunner:easy_task1] Task initiated on local node
+[2019-09-03 10:20:40] [B000000119924S] [8218_1] [TaskManager] Completed command task: 'easy_task1' launched from master workflow
+--------->self._flushFileWriters() // taskInfo & taskStatus 信息保存
+--------->self._evalWorkflow(runStatus) // 会根据 runStatus 打印是否执行成功的信息
+[2019-09-03 10:20:41] [B000000119924S] [8218_1] [WorkflowRunner] Workflow successfully completed all tasks
+[2019-09-03 10:20:41] [B000000119924S] [8218_1] [WorkflowRunner] Elapsed time for full workflow: 1 sec
 ```
 
 `pyflow.py::WorkflowRunner::_runWorkflow()`
@@ -170,4 +197,5 @@ self._cdata().flowLog(msg, linePrefix=linePrefixOut, logState=logState)
 > lineprefix: 日志前缀, 如 linePrefixOut = "[%s]" % (self._cdata().param.workflowClassName) 拿到 workflow ClassName
 > logState: 日志等级，LogState.INFO
 ```
+
 
